@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type dgram from 'node:dgram'
-import { DanteConnection } from '../connection.js'
+import { DanteConnection, createMdnsWarningClassifier } from '../connection.js'
 import type DanteInstance from '../../main.js'
 
 /**
@@ -306,5 +306,47 @@ describe('DanteConnection silence watchdog', () => {
 			// one reopen, not one per timer left running
 			expect(open).toHaveBeenCalledTimes(1)
 		})
+	})
+})
+
+function socketError(message: string): Error {
+	return Object.assign(new Error(message), { code: 'EADDRNOTAVAIL' })
+}
+
+describe('createMdnsWarningClassifier', () => {
+	it('logs each distinct decode failure once', () => {
+		const classify = createMdnsWarningClassifier()
+		const badLabel = new Error('Cannot decode name (bad label)')
+
+		expect(classify(badLabel, false)).toEqual({
+			level: 'debug',
+			message: 'mDNS : Cannot decode name (bad label) (further occurrences not logged)',
+		})
+		expect(classify(new Error('Cannot decode name (bad label)'), false)).toBeNull()
+		expect(classify(new Error('Header must be 12 bytes'), false)?.level).toBe('debug')
+	})
+
+	it('logs every decode failure as warn when verbose', () => {
+		const classify = createMdnsWarningClassifier()
+		const badLabel = new Error('Cannot decode name (bad label)')
+		const expected = { level: 'warn', message: 'mDNS : Cannot decode name (bad label)' }
+
+		expect(classify(badLabel, false)?.level).toBe('debug')
+		expect(classify(badLabel, true)).toEqual(expected)
+		expect(classify(badLabel, true)).toEqual(expected)
+	})
+
+	it('always logs socket failures, as warn when verbose', () => {
+		const classify = createMdnsWarningClassifier()
+		const error = socketError('addMembership EADDRNOTAVAIL')
+
+		expect(classify(error, false)).toEqual({ level: 'debug', message: 'mDNS : addMembership EADDRNOTAVAIL' })
+		expect(classify(error, true)).toEqual({ level: 'warn', message: 'mDNS : addMembership EADDRNOTAVAIL' })
+	})
+
+	it('starts fresh for each connection', () => {
+		const error = new Error('Cannot decode name (bad label)')
+		expect(createMdnsWarningClassifier()(error, false)).not.toBeNull()
+		expect(createMdnsWarningClassifier()(error, false)).not.toBeNull()
 	})
 })
