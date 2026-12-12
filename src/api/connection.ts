@@ -105,6 +105,28 @@ function silenceThreshold(self: DanteInstance): number {
 	return Math.max(SILENCE_THRESHOLD_MS, (self.config?.interval ?? 0) * 5, (self.timeout || 0) * 2)
 }
 
+/** How to log an mDNS 'warning'; `null` means drop it. */
+export type MdnsWarningLog = { level: 'warn' | 'debug'; message: string } | null
+
+/**
+ * Decides how to log `multicast-dns` 'warning' events. Socket failures (with a `syscall`) are always
+ * logged; decode failures are logged once per `code` (or message) unless verbose.
+ */
+export function createMdnsWarningClassifier(): (error: Error, verbose: boolean) => MdnsWarningLog {
+	const seenDecodeFailures = new Set<string>()
+	return (error, verbose) => {
+		if (verbose) return { level: 'warn', message: `mDNS : ${error.message}` }
+		const { code, syscall } = error as NodeJS.ErrnoException
+		if (syscall !== undefined) {
+			return { level: 'debug', message: `mDNS : ${error.message}` }
+		}
+		const key = code ?? error.message
+		if (seenDecodeFailures.has(key)) return null
+		seenDecodeFailures.add(key)
+		return { level: 'debug', message: `mDNS : ${error.message} (further occurrences not logged)` }
+	}
+}
+
 /**
  * The module's network connection: the four UDP sockets, mDNS discovery, and the state that says
  * whether they are usable.
@@ -730,15 +752,11 @@ export function initConnection(self: DanteInstance): void {
 		}
 	})
 
-	// Non-fatal problems all arrive as 'warning': malformed packets from anything on the network
-	// (potentially noisy, hence debug-gated) but also addMembership/setMulticastInterface failures,
-	// which are the difference between "no Dante devices here" and "discovery never started".
+	// Non-fatal problems: malformed packets from other devices, and multicast membership failures
+	const classifyMdnsWarning = createMdnsWarningClassifier()
 	self.mdns.on('warning', (error) => {
-		if (self.debug) {
-			logger.warn(`mDNS : ${error.message}`)
-		} else {
-			logger.debug(`mDNS : ${error.message}`)
-		}
+		const log = classifyMdnsWarning(error, self.debug)
+		if (log) logger[log.level](log.message)
 	})
 
 	// Fires once the socket is bound. Sends issued before this are queued by multicast-dns, so
