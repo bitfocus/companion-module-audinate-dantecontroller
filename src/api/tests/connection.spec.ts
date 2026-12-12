@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type dgram from 'node:dgram'
+import dnsPacket from 'dns-packet'
 import { DanteConnection, createMdnsWarningClassifier } from '../connection.js'
 import type DanteInstance from '../../main.js'
 
@@ -310,7 +311,7 @@ describe('DanteConnection silence watchdog', () => {
 })
 
 function socketError(message: string): Error {
-	return Object.assign(new Error(message), { code: 'EADDRNOTAVAIL' })
+	return Object.assign(new Error(message), { code: 'EADDRNOTAVAIL', errno: -49, syscall: 'addMembership' })
 }
 
 describe('createMdnsWarningClassifier', () => {
@@ -342,6 +343,23 @@ describe('createMdnsWarningClassifier', () => {
 
 		expect(classify(error, false)).toEqual({ level: 'debug', message: 'mDNS : addMembership EADDRNOTAVAIL' })
 		expect(classify(error, true)).toEqual({ level: 'warn', message: 'mDNS : addMembership EADDRNOTAVAIL' })
+	})
+
+	it('logs a truncated packet once, whatever its offsets', () => {
+		const classify = createMdnsWarningClassifier()
+		const packet = dnsPacket.encode({ type: 'response', answers: [{ type: 'A', name: 'a.local', data: '1.2.3.4' }] })
+		const decodeError = (length: number): Error => {
+			try {
+				dnsPacket.decode(packet.subarray(0, length))
+			} catch (error) {
+				return error as Error
+			}
+			throw new Error(`decoding ${length} bytes did not throw`)
+		}
+
+		expect(classify(decodeError(23), false)?.level).toBe('debug')
+		expect(classify(decodeError(23), false)).toBeNull()
+		expect(classify(decodeError(25), false)).toBeNull()
 	})
 
 	it('starts fresh for each connection', () => {

@@ -109,19 +109,20 @@ function silenceThreshold(self: DanteInstance): number {
 export type MdnsWarningLog = { level: 'warn' | 'debug'; message: string } | null
 
 /**
- * Decides how to log `multicast-dns` 'warning' events. Socket failures (which carry a Node `code`)
- * are always logged; packet-decode failures repeat per packet, so unless verbose each distinct one
- * is logged once.
+ * Decides how to log `multicast-dns` 'warning' events. Socket failures (with a `syscall`) are always
+ * logged; decode failures are logged once per `code` (or message) unless verbose.
  */
 export function createMdnsWarningClassifier(): (error: Error, verbose: boolean) => MdnsWarningLog {
-	const seenDecodeMessages = new Set<string>()
+	const seenDecodeFailures = new Set<string>()
 	return (error, verbose) => {
 		if (verbose) return { level: 'warn', message: `mDNS : ${error.message}` }
-		if ((error as NodeJS.ErrnoException).code !== undefined) {
+		const { code, syscall } = error as NodeJS.ErrnoException
+		if (syscall !== undefined) {
 			return { level: 'debug', message: `mDNS : ${error.message}` }
 		}
-		if (seenDecodeMessages.has(error.message)) return null
-		seenDecodeMessages.add(error.message)
+		const key = code ?? error.message
+		if (seenDecodeFailures.has(key)) return null
+		seenDecodeFailures.add(key)
 		return { level: 'debug', message: `mDNS : ${error.message} (further occurrences not logged)` }
 	}
 }
