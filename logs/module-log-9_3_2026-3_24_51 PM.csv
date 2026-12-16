@@ -1,0 +1,53 @@
+Date,Type,Source,Log
+2026-09-03T04:08:20.205Z,debug,Module,Updating action definitions (18 actions)
+2026-09-03T04:08:20.209Z,debug,Module,Updating variable definitions (495 variables)
+2026-09-03T04:08:20.212Z,debug,Module,Updating feedback definitions (4 feedbacks)
+2026-09-03T04:08:20.202Z,error,feedbacks,No Video channel available on 'DAV-01SR-1001c7' - it may have no video receive channels
+2026-09-03T04:08:20.202Z,error,feedbacks,No Video channel available on 'DAV-01SR-1001c7' - it may have no video receive channels
+2026-09-03T04:08:20.203Z,error,feedbacks,No Video channel available on 'DAV-02HR-Stage1' - it may have no video receive channels
+2026-09-03T04:08:20.203Z,error,feedbacks,No Video channel available on 'DAV-02HR-Stage1' - it may have no video receive channels
+2026-09-03T04:08:20.203Z,error,feedbacks,No Video channel available on 'DAV-01SR-1001c7' - it may have no video receive channels
+2026-09-03T04:08:20.203Z,error,feedbacks,No Video channel available on 'DAV-01SR-1001c7' - it may have no video receive channels
+2026-09-03T04:08:20.248Z,error,feedbacks,No Video channel available on 'DAV-02HR-Stage1' - it may have no video receive channels
+2026-09-03T04:08:20.249Z,error,feedbacks,No Video channel available on 'DAV-02HR-Stage1' - it may have no video receive channels
+2026-09-03T04:09:22.226Z,warn,api:devices,DAV-01SR-1001c7 (172.16.3.142) went offline - nothing heard for 3000ms
+2026-09-03T04:09:23.237Z,debug,Module,Updating action definitions (18 actions)
+2026-09-03T04:09:23.241Z,debug,Module,Updating variable definitions (469 variables)
+2026-09-03T04:09:23.245Z,debug,Module,Updating feedback definitions (4 feedbacks)
+2026-09-03T04:09:23.240Z,error,feedbacks,No Video channel available on 'DAV-02HR-Stage1' - it may have no video receive channels
+2026-09-03T04:09:23.240Z,error,feedbacks,No Video channel available on 'DAV-02HR-Stage1' - it may have no video receive channels
+2026-09-03T04:09:23.280Z,error,feedbacks,No Video channel available on 'DAV-01SR-1001c7' - it may have no video receive channels
+2026-09-03T04:09:23.280Z,error,feedbacks,No Video channel available on 'DAV-01SR-1001c7' - it may have no video receive channels
+2026-09-03T04:09:23.280Z,error,feedbacks,No Video channel available on 'DAV-02HR-Stage1' - it may have no video receive channels
+2026-09-03T04:09:23.280Z,error,feedbacks,No Video channel available on 'DAV-02HR-Stage1' - it may have no video receive channels
+2026-09-03T04:09:23.281Z,error,feedbacks,No Video channel available on 'DAV-01SR-1001c7' - it may have no video receive channels
+2026-09-03T04:09:23.281Z,error,feedbacks,No Video channel available on 'DAV-01SR-1001c7' - it may have no video receive channels
+2026-09-03T04:09:25.261Z,info,api:choices,Discovered DAV-01SR-1001c7 at 172.16.3.142
+2026-09-03T04:09:25.265Z,error,feedbacks,No Video channel available on 'DAV-01SR-1001c7' - it may have no video receive channels
+2026-09-03T04:09:25.265Z,error,feedbacks,No Video channel available on 'DAV-01SR-1001c7' - it may have no video receive channels
+2026-09-03T04:09:25.265Z,error,feedbacks,No Video channel available on 'DAV-01SR-1001c7' - it may have no video receive channels
+2026-09-03T04:09:25.265Z,error,feedbacks,No Video channel available on 'DAV-01SR-1001c7' - it may have no video receive channels
+2026-09-03T04:09:25.266Z,info,api:protocol,"DAV-01SR-1001c7 (172.16.3.142) : audio channels - rx 8, tx 0"
+2026-09-03T04:09:25.266Z,debug,api:choices,DAV-01SR-1001c7: learned 1 video receive channel(s)
+2026-09-03T04:09:25.266Z,info,api:protocol,"DAV-01SR-1001c7 (172.16.3.142) : video channels - rx 1, tx 0"
+2026-09-03T04:09:25.266Z,debug,api:choices,DAV-01SR-1001c7: learned 0 video transmit channel(s)
+2026-09-03T04:09:25.268Z,debug,api:choices,DAV-01SR-1001c7: learned 8 receive channel(s)
+2026-09-03T04:09:25.298Z,error,feedbacks,No Video channel available on 'DAV-01SR-1001c7' - it may have no video receive channels
+2026-09-03T04:09:25.299Z,error,feedbacks,No Video channel available on 'DAV-01SR-1001c7' - it may have no video receive channels
+2026-09-03T04:09:25.301Z,error,feedbacks,No Video channel available on 'DAV-01SR-1001c7' - it may have no video receive channels
+2026-09-03T04:09:25.301Z,error,feedbacks,No Video channel available on 'DAV-01SR-1001c7' - it may have no video receive channels
+2026-09-03T04:09:26.290Z,debug,Module,Updating action definitions (18 actions)
+2026-09-03T04:09:26.294Z,debug,Module,Updating variable definitions (495 variables)
+2026-09-03T04:09:26.299Z,debug,Module,Updating feedback definitions (4 feedbacks)
+2026-09-03T04:09:26.290Z,error,feedbacks,No Video channel available on 'DAV-01SR-1001c7' - it may have no video receive channels
+2026-09-03T04:09:26.290Z,error,feedbacks,No Video channel available on 'DAV-01SR-1001c7' - it may have no video receive channels
+2026-09-03T04:09:26.290Z,error,feedbacks,No Video channel available on 'DAV-02HR-Stage1' - it may have no video receive channels
+2026-09-03T04:09:26.290Z,error,feedbacks,No Video channel available on 'DAV-02HR-Stage1' - it may have no video receive channels
+2026-09-03T04:09:26.291Z,error,feedbacks,No Video channel available on 'DAV-01SR-1001c7' - it may have no video receive channels
+2026-09-03T04:09:26.291Z,error,feedbacks,No Video channel available on 'DAV-01SR-1001c7' - it may have no video receive channels
+2026-09-03T04:09:26.335Z,error,feedbacks,No Video channel available on 'DAV-02HR-Stage1' - it may have no video receive channels
+2026-09-03T04:09:26.335Z,error,feedbacks,No Video channel available on 'DAV-02HR-Stage1' - it may have no video receive channels
+2026-09-03T04:36:21.541Z,error,actions,No Video destination channel available on 'DAV-02HR-Stage1' - it may have no video receive channels
+2026-09-03T04:36:22.645Z,error,actions,No Video destination channel available on 'DAV-02HR-Stage1' - it may have no video receive channels
+2026-09-03T04:36:24.368Z,error,actions,No Video destination channel available on 'DAV-02HR-Stage1' - it may have no video receive channels
+2026-09-03T04:36:25.296Z,error,actions,No Video destination channel available on 'DAV-02HR-Stage1' - it may have no video receive channels
