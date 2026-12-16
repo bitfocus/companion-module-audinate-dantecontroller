@@ -653,7 +653,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/dns-packet@npm:*":
+"@types/dns-packet@npm:*, @types/dns-packet@npm:^5":
   version: 5.6.5
   resolution: "@types/dns-packet@npm:5.6.5"
   dependencies:
@@ -983,9 +983,11 @@ __metadata:
   dependencies:
     "@companion-module/base": "npm:~2.1.3"
     "@companion-module/tools": "npm:^3.2.2"
+    "@types/dns-packet": "npm:^5"
     "@types/multicast-dns": "npm:^7.2.4"
     "@types/node": "npm:^26.6.12"
     "@vitest/coverage-v8": "npm:5.1.2"
+    dns-packet: "npm:^5.6.1"
     es-toolkit: "npm:^1.54.0"
     eslint: "npm:^10.17.0"
     husky: "npm:^9.1.7"
@@ -1093,6 +1095,15 @@ __metadata:
   dependencies:
     "@leichtgewicht/ip-codec": "npm:^2.0.1"
   checksum: 10c0/b458d9c8c9f346fdf1d6e88998dc29815f1eac51c05061510b903b9b882d48cac95b132c5c33eeb330665a7c85227a922767a3eb72ce7be143964a1cce63b770
+  languageName: node
+  linkType: hard
+
+"dns-packet@npm:^5.6.1":
+  version: 5.6.1
+  resolution: "dns-packet@npm:5.6.1"
+  dependencies:
+    "@leichtgewicht/ip-codec": "npm:^2.0.1"
+  checksum: 10c0/8948d3d03063fb68e04a1e386875f8c3bcc398fc375f535f2b438fad8f41bf1afa6f5e70893ba44f4ae884c089247e0a31045722fa6ff0f01d228da103f1811d
   languageName: node
   linkType: hard
 

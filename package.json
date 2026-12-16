@@ -35,9 +35,11 @@
 	},
 	"devDependencies": {
 		"@companion-module/tools": "^3.2.2",
+		"@types/dns-packet": "^5",
 		"@types/multicast-dns": "^7.2.4",
 		"@types/node": "^26.6.12",
 		"@vitest/coverage-v8": "5.1.2",
+		"dns-packet": "^5.6.1",
 		"eslint": "^10.17.0",
 		"husky": "^9.1.7",
 		"lint-staged": "^17.7.0",
