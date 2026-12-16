@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type dgram from 'node:dgram'
-import { DanteConnection } from '../connection.js'
+import dnsPacket from 'dns-packet'
+import { DanteConnection, createMdnsWarningClassifier } from '../connection.js'
 import type DanteInstance from '../../main.js'
 
 /**
@@ -306,5 +307,64 @@ describe('DanteConnection silence watchdog', () => {
 			// one reopen, not one per timer left running
 			expect(open).toHaveBeenCalledTimes(1)
 		})
+	})
+})
+
+function socketError(message: string): Error {
+	return Object.assign(new Error(message), { code: 'EADDRNOTAVAIL', errno: -49, syscall: 'addMembership' })
+}
+
+describe('createMdnsWarningClassifier', () => {
+	it('logs each distinct decode failure once', () => {
+		const classify = createMdnsWarningClassifier()
+		const badLabel = new Error('Cannot decode name (bad label)')
+
+		expect(classify(badLabel, false)).toEqual({
+			level: 'debug',
+			message: 'mDNS : Cannot decode name (bad label) (further occurrences not logged)',
+		})
+		expect(classify(new Error('Cannot decode name (bad label)'), false)).toBeNull()
+		expect(classify(new Error('Header must be 12 bytes'), false)?.level).toBe('debug')
+	})
+
+	it('logs every decode failure as warn when verbose', () => {
+		const classify = createMdnsWarningClassifier()
+		const badLabel = new Error('Cannot decode name (bad label)')
+		const expected = { level: 'warn', message: 'mDNS : Cannot decode name (bad label)' }
+
+		expect(classify(badLabel, false)?.level).toBe('debug')
+		expect(classify(badLabel, true)).toEqual(expected)
+		expect(classify(badLabel, true)).toEqual(expected)
+	})
+
+	it('always logs socket failures, as warn when verbose', () => {
+		const classify = createMdnsWarningClassifier()
+		const error = socketError('addMembership EADDRNOTAVAIL')
+
+		expect(classify(error, false)).toEqual({ level: 'debug', message: 'mDNS : addMembership EADDRNOTAVAIL' })
+		expect(classify(error, true)).toEqual({ level: 'warn', message: 'mDNS : addMembership EADDRNOTAVAIL' })
+	})
+
+	it('logs a truncated packet once, whatever its offsets', () => {
+		const classify = createMdnsWarningClassifier()
+		const packet = dnsPacket.encode({ type: 'response', answers: [{ type: 'A', name: 'a.local', data: '1.2.3.4' }] })
+		const decodeError = (length: number): Error => {
+			try {
+				dnsPacket.decode(packet.subarray(0, length))
+			} catch (error) {
+				return error as Error
+			}
+			throw new Error(`decoding ${length} bytes did not throw`)
+		}
+
+		expect(classify(decodeError(23), false)?.level).toBe('debug')
+		expect(classify(decodeError(23), false)).toBeNull()
+		expect(classify(decodeError(25), false)).toBeNull()
+	})
+
+	it('starts fresh for each connection', () => {
+		const error = new Error('Cannot decode name (bad label)')
+		expect(createMdnsWarningClassifier()(error, false)).not.toBeNull()
+		expect(createMdnsWarningClassifier()(error, false)).not.toBeNull()
 	})
 })
