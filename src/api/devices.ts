@@ -48,6 +48,16 @@ export function getChannelSubscriptionName(
 	return channel?.friendlyName || channel?.name
 }
 
+/**
+ * Whether an audio channel's own directory page has been read, even if it reported no name.
+ *
+ * Tests for the `name` key rather than a value: the parsers always set it, to undefined for a
+ * nameless channel, while a friendly-names reply creates a transmit record without it.
+ */
+export function isAudioChannelRead(channel: { friendlyName?: string; name?: string } | undefined): boolean {
+	return channel !== undefined && ('name' in channel || !!channel.friendlyName)
+}
+
 /** @returns True if the device has at least one rx (destination) channel. */
 /**
  * The device properties exposed as module variables, and offered by the Device Property feedback.

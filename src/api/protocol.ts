@@ -716,10 +716,14 @@ export function parseReply(self: DanteInstance, reply: Buffer, rinfo: dgram.Remo
 					scheduleCheckVariables(self, deviceIp, 'rx', 'tx', 'locked')
 					scheduleCheckFeedbacks(self, deviceIp)
 					break
+				// The device pickers are filtered by channel count, and a returning device whose names match the
+				// remembered ones changes no choices, so nothing else would rebuild them.
 				case 'rxCount':
+					scheduleUpdateData(self)
 					getRxChannels(self, deviceIp)
 					break
 				case 'txCount':
+					scheduleUpdateData(self)
 					getTxChannels(self, deviceIp)
 					getTxChannelFriendlyNames(self, deviceIp)
 					break
@@ -784,6 +788,10 @@ export function parseAvReply(self: DanteInstance, reply: Buffer, rinfo: dgram.Re
 	self.devicesData = merge(self.devicesData, { [deviceIp]: deviceData })
 
 	logVideoChannelCounts(self, deviceIp, channelDirection, countBefore)
+
+	const countAfter = channelDirection === 'rx' ? deviceData.videoRx?.count : deviceData.videoTx?.count
+	// the device pickers are filtered by channel count - see the audio counts in parseReply
+	if ((countBefore ?? 0) !== (countAfter ?? 0)) scheduleUpdateData(self)
 
 	if (channelDirection) updateVideoChannelChoices(self, deviceIp, channelDirection)
 

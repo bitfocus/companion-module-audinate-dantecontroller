@@ -377,6 +377,27 @@ describe('parseAvReply', () => {
 		})
 	})
 
+	it('rebuilds the pickers when a returning device reports video channels already remembered', () => {
+		vi.useFakeTimers()
+		try {
+			const setActionDefinitions = vi.fn()
+			const self = createMockInstance({
+				devicesData: { [REAL_DEVICE_IP]: { name: 'DAV-110910' } },
+				devicesChoices: [],
+				videoRxChannelsChoices: { ['DAV-110910' as never]: [{ id: 1 as never, label: 'Decoder Video Channel' }] },
+				setActionDefinitions,
+				setFeedbackDefinitions: vi.fn(),
+			})
+			const reply = Buffer.from(REAL_VIDEO_ALL_ROUTED_HEX, 'hex')
+			parseAvReply(self, reply, makeRinfo(REAL_DEVICE_IP, reply.length))
+			vi.advanceTimersByTime(1000)
+
+			expect(setActionDefinitions).toHaveBeenCalledTimes(1)
+		} finally {
+			vi.useRealTimers()
+		}
+	})
+
 	it('numbers a channel by its own media type, not its position across all channels', () => {
 		// The video record sits third in the combined list and its position field says so, but a
 		// crosspoint command addresses it as video channel 1 - the number at record offset +8.

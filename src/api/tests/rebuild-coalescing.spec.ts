@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
 import { DANTE_CONST } from '../const.js'
-import { parseSettingsReply, UPDATE_DEBOUNCE_MS, type DevicesData } from '../index.js'
+import { parseReply, parseSettingsReply, UPDATE_DEBOUNCE_MS, type DevicesData } from '../index.js'
 import type DanteInstance from '../../main.js'
 import { ip } from '../../tests/ids.js'
 
@@ -123,5 +123,38 @@ describe('settings replies carrying option lists', () => {
 
 		vi.advanceTimersByTime(UPDATE_DEBOUNCE_MS)
 		expect(rebuilds(self)).toBe(0)
+	})
+})
+
+describe('a channel count arriving after the registration rebuild', () => {
+	beforeEach(() => {
+		vi.useFakeTimers()
+	})
+
+	afterEach(() => {
+		vi.useRealTimers()
+	})
+
+	function countsReply(tx: number, rx: number): Buffer {
+		const reply = Buffer.alloc(16)
+		reply.writeUInt16BE(DANTE_CONST.PROTOCOL.CONTROL, 0)
+		reply.writeUInt16BE(reply.length, 2)
+		reply.writeUInt16BE(DANTE_CONST.COMMANDS.MESSAGE_TYPE_CHANNEL_COUNTS_QUERY, 6)
+		reply.writeUInt8(tx, 13)
+		reply.writeUInt8(rx, 15)
+		return reply
+	}
+
+	it('rebuilds the pickers, which list only devices with channels, and once per change', () => {
+		const self = instance()
+		const reply = countsReply(2, 2)
+
+		parseReply(self, reply, { address: IP, size: reply.length } as never)
+		vi.advanceTimersByTime(UPDATE_DEBOUNCE_MS)
+		expect(rebuilds(self)).toBe(1)
+
+		parseReply(self, reply, { address: IP, size: reply.length } as never)
+		vi.advanceTimersByTime(UPDATE_DEBOUNCE_MS)
+		expect(rebuilds(self)).toBe(1)
 	})
 })

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import type DanteInstance from '../../main.js'
-import { ip, name } from '../../tests/ids.js'
+import { ch, ip, name } from '../../tests/ids.js'
 
 /**
  * The log is the only view into a running module, so these pin the lines an operator relies on:
@@ -376,6 +376,57 @@ describe('channel names while a device is being discovered', () => {
 		])
 
 		expect(at('info')).toEqual([])
+	})
+
+	it('keeps remembered names while a returning device is re-read page by page', () => {
+		vi.useFakeTimers()
+		try {
+			const self = counted(4)
+			const pages = [
+				[1, 2],
+				[3, 4],
+			].map((page) => page.map((number) => ({ number, name: `In ${number}`, status: 0 })))
+			for (const page of pages) deliverPage(self, page)
+			const labels = () => self.rxChannelsChoices[name('DeviceA')]?.map((choice) => choice.label)
+
+			destroyDevice(self, IP)
+			self.devicesData = counted(4).devicesData
+			captured.length = 0
+
+			deliverPage(self, pages[0])
+			expect(labels()).toEqual(['In 1', 'In 2', 'In 3', 'In 4'])
+
+			// a rename made while the device was away is still picked up, and is the only one reported
+			deliverPage(self, [pages[1][0], { number: 4, name: 'Talkback', status: 0 }])
+			expect(labels()).toEqual(['In 1', 'In 2', 'In 3', 'Talkback'])
+			expect(captured.filter((entry) => entry.text.includes('renamed')).map((entry) => entry.text)).toEqual([
+				"DeviceA receive channel 4 renamed: 'In 4' -> 'Talkback'",
+			])
+		} finally {
+			vi.useRealTimers()
+		}
+	})
+
+	it('forgets a remembered name once the channel is read as having none', () => {
+		const self = counted(2)
+		self.rxChannelsChoices[name('DeviceA')] = [
+			{ id: ch(1), label: 'In 1' },
+			{ id: ch(2), label: 'Talkback' },
+		]
+		deliverPage(self, [
+			{ number: 1, name: 'In 1', status: 0 },
+			{ number: 2, name: '', status: 0 },
+		])
+
+		expect(self.rxChannelsChoices[name('DeviceA')]?.map((choice) => choice.label)).toEqual(['In 1', ''])
+	})
+
+	it('keeps remembered transmit names when only a friendly-names reply without any has arrived', () => {
+		const self = withTxNames()
+		self.devicesData[IP].audioTx = { count: 2, 1: { number: ch(1), friendlyName: undefined } }
+		updateChannelChoices(self, IP, 'tx')
+
+		expect(self.txChannelsChoices[name('DeviceA')]?.map((choice) => choice.label)).toEqual(['01', '02'])
 	})
 
 	it('still records the fill at debug, so a verbose log can be read for it', () => {

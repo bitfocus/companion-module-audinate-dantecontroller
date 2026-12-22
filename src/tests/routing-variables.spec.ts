@@ -228,6 +228,87 @@ describe('routing variables', () => {
 		expect(valueCalls(self).at(-1)?.[0]).toMatchObject({ [`${amp}_rx_1_status`]: 'connected' })
 	})
 
+	it('keeps the last values of a returning device until each channel is read again', () => {
+		const self = keyed()
+		const { [AMP]: ampRecord, [STAGE]: stageRecord } = self.devicesData
+		UpdateVariableDefinitions(self)
+		CheckVariables(self)
+		delete self.devicesData[AMP]
+		delete self.devicesData[STAGE]
+		CheckVariables(self)
+		valueCalls(self).length = 0
+
+		// back, with the counts and only the second channel of each read so far
+		self.devicesData[AMP] = { ...ampRecord, audioRx: { count: 2, 2: ampRecord.audioRx![2] }, videoRx: undefined }
+		self.devicesData[STAGE] = { ...stageRecord, audioTx: { count: 2, 2: stageRecord.audioTx![2] } }
+		CheckVariables(self)
+		expect(valueCalls(self)).toEqual([[{ [`${amp}_rx_2_status`]: 'not subscribed' }]])
+
+		// the rest arrives: only the statuses move, as nothing changed while it was away
+		self.devicesData[AMP] = ampRecord
+		self.devicesData[STAGE] = stageRecord
+		CheckVariables(self)
+		expect(valueCalls(self)[1]).toEqual([
+			{ [`${amp}_rx_1_status`]: 'connected', [`${amp}_rx_video_1_status`]: 'connected' },
+		])
+	})
+
+	it('reads offline for a channel not re-read yet, even when the device was never seen missing', () => {
+		const self = keyed()
+		const { audioRx } = self.devicesData[AMP]
+		UpdateVariableDefinitions(self)
+		CheckVariables(self)
+		valueCalls(self).length = 0
+
+		// dropped and re-registered between two sweeps, with one receive page and no video reply yet
+		self.devicesData[AMP] = { name: AMP_NAME, ports: {}, audioRx: { count: 2, 2: audioRx![2] } }
+		CheckVariables(self, AMP, 'rx')
+
+		expect(valueCalls(self)).toEqual([[{ [`${amp}_rx_1_status`]: 'offline', [`${amp}_rx_video_1_status`]: 'offline' }]])
+	})
+
+	it('does not call a channel offline while another record of the same device reports it', () => {
+		const self = keyed()
+		UpdateVariableDefinitions(self)
+		CheckVariables(self)
+		valueCalls(self).length = 0
+
+		self.devicesData[ip('10.0.0.7')] = { name: AMP_NAME, ports: {} }
+		CheckVariables(self)
+		CheckVariables(self, ip('10.0.0.7'), 'rx')
+
+		expect(valueCalls(self)).toEqual([])
+	})
+
+	it('keeps transmit names when a friendly-names reply comes before the plain names', () => {
+		const self = keyed()
+		UpdateVariableDefinitions(self)
+		CheckVariables(self)
+		valueCalls(self).length = 0
+
+		// what that reply leaves for a channel with no friendly name: a record with no plain name yet
+		self.devicesData[STAGE].audioTx = { count: 2, 2: { number: ch(2), friendlyName: undefined } }
+		CheckVariables(self, STAGE, 'tx')
+
+		expect(valueCalls(self)).toEqual([])
+	})
+
+	it('clears a video channel missing from the directory, which arrives whole', () => {
+		const self = keyed()
+		UpdateVariableDefinitions(self)
+		CheckVariables(self)
+
+		self.devicesData[AMP].videoRx = { count: 2, 2: { number: ch(2), name: 'SDI' } }
+		CheckVariables(self, AMP, 'rx_video')
+
+		expect(valueCalls(self)[1][0]).toEqual({
+			[`${amp}_rx_video_1_name`]: '',
+			[`${amp}_rx_video_1_label`]: 'Ch 1',
+			[`${amp}_rx_video_1_source`]: '',
+			[`${amp}_rx_video_1_status`]: 'not subscribed',
+		})
+	})
+
 	it('leaves a remembered device alone when only another device changed', () => {
 		const self = keyed()
 		UpdateVariableDefinitions(self)
