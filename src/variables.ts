@@ -5,6 +5,7 @@ import {
 	getAudioRxChannelSource,
 	getChannelSubscriptionName,
 	getVideoRxChannelSource,
+	isAudioChannelRead,
 	SUBSCRIPTION_STATE_NOT_SUBSCRIBED,
 	SUBSCRIPTION_STATE_OFFLINE,
 	subscriptionStateValue,
@@ -206,7 +207,7 @@ export function CheckVariables(self: DanteInstance, ipAddress?: DeviceIp, ...var
 		(variableTypes.length === 0 || variableTypes.some((type) => ROUTING_TYPES.has(type)))
 	) {
 		// first, so a live device sharing a remembered one's id keeps its own values
-		if (ipAddress === undefined) addOfflineStatuses(self, variableValues)
+		addOfflineStatuses(self, variableValues, ipAddress)
 		for (const [ip, device] of brandedEntries(self.devicesData)) {
 			if (ipAddress === undefined || ip === ipAddress) addRoutingValues(self, ip, device, variableValues)
 		}
@@ -229,25 +230,41 @@ function subscriptionValue(source: { channelName: string; deviceName: string } |
 }
 
 /**
- * The status of every channel on a device that is only remembered. Its other routing variables keep
- * their last values, as a device that blips should, but this one says the route is working now, and
- * nothing is reporting that.
+ * The status of every remembered channel no live record has reported: all of them on a device that is
+ * gone, and those still to be read on one that is back. The other routing variables keep their last
+ * values, as a device that blips should, but this one says the route is working now, and nothing is
+ * reporting that.
  */
-function addOfflineStatuses(self: DanteInstance, variableValues: Partial<DanteVariableValues>): void {
+function addOfflineStatuses(
+	self: DanteInstance,
+	variableValues: Partial<DanteVariableValues>,
+	ipAddress: DeviceIp | undefined,
+): void {
 	for (const { name, ips } of channelFieldDevices(self)) {
 		const id = variableDeviceKey({ name })
-		if (ips.length > 0 || id === undefined) continue
+		if (id === undefined || (ipAddress !== undefined && !ips.includes(ipAddress))) continue
+		const records = ips.map((ip) => self.devicesData[ip])
 
 		for (const choice of self.rxChannelsChoices[name] ?? []) {
+			if (records.some((device) => isAudioChannelRead(device?.audioRx?.[choice.id]))) continue
 			variableValues[`${id}_rx_${choice.id}_status`] = SUBSCRIPTION_STATE_OFFLINE
 		}
+		// a video directory arrives whole, so once there is one every channel has been reported
+		if (records.some((device) => device?.videoRx !== undefined)) continue
 		for (const choice of self.videoRxChannelsChoices?.[name] ?? []) {
 			variableValues[`${id}_rx_video_${choice.id}_status`] = SUBSCRIPTION_STATE_OFFLINE
 		}
 	}
 }
 
-/** One device's routing values. See `DanteRoutingVariables`. */
+/**
+ * One device's routing values. See `DanteRoutingVariables`.
+ *
+ * An audio channel whose page has not arrived yet is skipped, not published as blank: a device
+ * returning from a blip is re-read page by page, and its channels keep their last values until then
+ * (see `addOfflineStatuses` for their status). Video directories arrive whole, so a channel missing
+ * from one is gone rather than unread.
+ */
 function addRoutingValues(
 	self: DanteInstance,
 	ip: DeviceIp,
@@ -260,23 +277,25 @@ function addRoutingValues(
 	variableValues[`${id}_device_name`] = device.name
 
 	for (const channel of channelNumbers(device.audioRx?.count)) {
+		const record = device.audioRx?.[channel]
+		if (!record || !isAudioChannelRead(record)) continue
 		const source = getAudioRxChannelSource(self, ip, channel)
-		variableValues[`${id}_rx_${channel}_name`] = device.audioRx?.[channel]?.name ?? ''
-		variableValues[`${id}_rx_${channel}_label`] = channelDisplayLabel(device.audioRx?.[channel]?.name, channel)
+		variableValues[`${id}_rx_${channel}_name`] = record.name ?? ''
+		variableValues[`${id}_rx_${channel}_label`] = channelDisplayLabel(record.name, channel)
 		variableValues[`${id}_rx_${channel}_source`] = subscriptionValue(source)
 		// The health of the subscription `_source` names. Every rx directory reply - a crosspoint's
 		// confirmation, a change notification, a refresh - lands here, so this follows the device's
 		// own status rather than what an action last asked for.
 		variableValues[`${id}_rx_${channel}_status`] = source
-			? subscriptionStateValue(device.audioRx?.[channel]?.subscriptionStatus)
+			? subscriptionStateValue(record.subscriptionStatus)
 			: SUBSCRIPTION_STATE_NOT_SUBSCRIBED
 	}
 	for (const channel of channelNumbers(device.audioTx?.count)) {
-		variableValues[`${id}_tx_${channel}_name`] = getChannelSubscriptionName(device.audioTx?.[channel]) ?? ''
-		variableValues[`${id}_tx_${channel}_label`] = channelDisplayLabel(
-			getChannelSubscriptionName(device.audioTx?.[channel]),
-			channel,
-		)
+		const record = device.audioTx?.[channel]
+		if (!record || !isAudioChannelRead(record)) continue
+		const channelName = getChannelSubscriptionName(record)
+		variableValues[`${id}_tx_${channel}_name`] = channelName ?? ''
+		variableValues[`${id}_tx_${channel}_label`] = channelDisplayLabel(channelName, channel)
 	}
 	for (const channel of channelNumbers(device.videoRx?.count)) {
 		const record = device.videoRx?.[channel]

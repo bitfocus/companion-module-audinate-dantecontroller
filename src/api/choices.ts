@@ -18,6 +18,7 @@ import {
 	hasAudioTxChannels,
 	hasVideoRxChannels,
 	hasVideoTxChannels,
+	isAudioChannelRead,
 	scheduleUpdateData,
 } from './devices.js'
 import { sanitiseVariableId } from '../utils/sanitise.js'
@@ -699,13 +700,16 @@ export function updateChannelChoices(self: DanteInstance, deviceIp: DeviceIp, ch
 	// action silently did nothing until a channel was picked.
 	const channelChoice: DropdownChoice<ChannelNumber>[] = []
 	const choicesByDevice = channelType === 'tx' ? self.txChannelsChoices : self.rxChannelsChoices
-	for (const number of channelNumbers(ioObject.count)) {
-		const channelName =
-			channelType === 'tx' ? (getChannelSubscriptionName(ioObject[number]) ?? '') : (ioObject[number]?.name ?? '')
-		channelChoice.push({ id: number, label: channelName })
+	const existing = choicesByDevice[deviceName]
+	for (const [index, number] of channelNumbers(ioObject.count).entries()) {
+		const channel = ioObject[number]
+		const channelName = channelType === 'tx' ? getChannelSubscriptionName(channel) : channel?.name
+		// A channel whose page has not arrived yet keeps the name it is remembered by. The choices outlive
+		// the device record, so blanking it would "rename" every later channel twice on each reconnect.
+		const remembered = isAudioChannelRead(channel) ? undefined : existing?.[index]?.label
+		channelChoice.push({ id: number, label: channelName ?? remembered ?? '' })
 	}
 
-	const existing = choicesByDevice[deviceName]
 	const changed =
 		!existing ||
 		existing.length !== channelChoice.length ||

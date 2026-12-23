@@ -123,18 +123,22 @@ Per device, with the same `<device>` prefix:
 - Receive channel name (`_rx_<n>_name`, `_rx_video_<n>_name`)
 - Receive channel source (`_rx_<n>_source`, `_rx_video_<n>_source`) - what the channel is subscribed
   to as `channel@device`, the names it subscribed with; empty when it is not subscribed
-- Receive channel status (`_rx_<n>_status`, `_rx_video_<n>_status`) - whether the subscription in
-  `_source` is working: `connected` when it is, `not subscribed` when there is none, `offline` when
-  the receiver has left the network (`_source` then keeps its last value), and otherwise why not, as
-  the receiver reports it. A source shows in `_source` as soon as the receiver takes the
-  subscription, even one it then refuses or cannot resolve - this says whether it is actually
-  working, as Dante Controller's error marker does. Audio shows the status by name, such as
-  `unresolved` (source not on the network, as with pre-patching) or `unsupported` (a refused
-  self-route), or the code itself (`0x0042`) for one with no name. Video shows `unresolved`. Neither
-  depends on signal: a transmitter that loses its input stays `connected`, as a crosspoint on a
-  baseband router does. Compare with `connected` to test for a working route,
-  for example `$(dante:Amp_rx_1_status) == 'connected'`. It updates whenever the device reports a
-  change, not only after an action
+- Receive channel status (`_rx_<n>_status`, `_rx_video_<n>_status`) - the state of the subscription in
+  `_source`:
+  - `connected` - it is working
+  - `not subscribed` - the channel has no subscription
+  - `offline` - the receiver has left the network, or is back but has not reported the channel yet
+    (`_source` keeps its last value meanwhile)
+  - `unresolved` - the source cannot be found on the network, as with pre-patching
+  - anything else (audio only) is the receiver's reason for the subscription not working, such as
+    `unsupported` for a refused self-route, or a code such as `0x0042` when the reason has no name
+
+  `_source` shows a source as soon as the receiver takes the subscription, even one it then refuses
+  or cannot resolve, so use the status to test for a working route: for example
+  `$(dante:Amp_rx_1_status) == 'connected'`. The status does not depend on signal: a transmitter that
+  loses its input stays `connected`, as a crosspoint on a baseband router does. It updates whenever
+  the device reports a change, not only after an action
+
 - Transmit channel name (`_tx_<n>_name`, `_tx_video_<n>_name`) - the name subscriptions use
 - Channel label (`_rx_<n>_label`, `_tx_<n>_label` and the `_video_` forms) - how to show the channel:
   its name, or `Ch <n>` when it has none or only a placeholder such as `01 n/a` (which some devices,
